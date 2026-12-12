@@ -64,6 +64,13 @@ export function stageShot(name, world) {
     return { screen: PHASE_PLAY, best: world.bestMs };
   }
   if (name === 'stars') {
+    // Level 2 (Blossom) with seed 122 in shots.json: a real walk to the
+    // first two stars lands at 64% explored, 2/3 stars, player one cell
+    // short of the third star, exit visited but locked — a genuine
+    // mid-exploration frame, no fog editing. (Level 1 is one long snake:
+    // every seed lands at 86%+ after two stars, so it can never show a
+    // 60-70% fog edge by walking alone.)
+    world.nextLevel();
     const [first, second, third] = world.stars.list;
     driveTo(world, first.x, first.y);
     driveTo(world, second.x, second.y);
