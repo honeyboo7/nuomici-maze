@@ -48,7 +48,9 @@ export function createWorld(random) {
     bannerUntil: 0,
     autoPath: [],
     bestMs: null,
-    // Faint pink footprints the mochi leaves behind (last steps, fading).
+    // Pink footprints the mochi leaves behind: one dot per walked cell,
+    // refreshed on revisit, lasting the whole level so the trail shows the
+    // whole route, not just the last few steps.
     footprints: [],
     // Star-pickup bursts: {x, y, at} in level time; drawn for ~0.7 s.
     bursts: [],
@@ -125,8 +127,11 @@ export function createWorld(random) {
       this.steps += 1;
       this.sound.step();
       this.fog.reveal(nx, ny);
-      this.footprints.push({ x: nx, y: ny, at: this.timer });
-      if (this.footprints.length > 48) this.footprints.shift();
+      // One footprint per walked cell, refreshed when revisited: the trail
+      // lasts the whole level (bounded by the level's cell count, no 48-step cap).
+      const walked = this.footprints.find((fp) => fp.x === nx && fp.y === ny);
+      if (walked) walked.at = this.timer;
+      else this.footprints.push({ x: nx, y: ny, at: this.timer });
       if (this.stars.takeAt(nx, ny)) {
         this.totalStars += 1;
         this.lastStarAt = this.timer;

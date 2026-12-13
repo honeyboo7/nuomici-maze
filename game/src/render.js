@@ -128,6 +128,11 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.cream;
     ctx.font = '700 24px system-ui, sans-serif';
     ctx.fillText('🍡 NUOMICI MAZE', 24, 33);
+    // Subtitle under the main title: the starfog identity, small enough not
+    // to crowd the level label or the star count.
+    ctx.fillStyle = 'rgba(255, 158, 187, 0.95)';
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.fillText("MOCHI'S STARFOG MAZE · A LITTLE GUIDE THROUGH THE MIST", 24, 53);
     ctx.fillStyle = PALETTE.muted;
     ctx.font = '600 15px system-ui, sans-serif';
     ctx.fillText(`LEVEL ${world.levelIndex + 1}/3 · ${world.level().name}`, 252, 34);
@@ -171,14 +176,16 @@ export function createRenderer(canvas) {
         ctx.fillRect(ox + x * cell + 1, oy + y * cell + 1, cell - 2, cell - 2);
       }
     }
-    // Faint pink footprints where the mochi has walked, newest darkest.
+    // Pink footprints where the mochi has walked: newest brightest, oldest
+    // still clearly visible — the trail lasts the whole level.
     for (const fp of world.footprints) {
       const age = world.timer - fp.at;
-      if (age < 0 || age > 4) continue;
+      if (age < 0) continue;
+      const alpha = age < 10 ? 0.65 - age * 0.03 : 0.35;
       if (!fog.isVisited(fp.x, fp.y)) continue;
-      ctx.fillStyle = `rgba(242, 109, 150, ${(1 - age / 4) * 0.5})`;
+      ctx.fillStyle = `rgba(242, 109, 150, ${alpha})`;
       ctx.beginPath();
-      ctx.arc(ox + (fp.x + 0.5) * cell, oy + (fp.y + 0.5) * cell, cell * 0.13, 0, Math.PI * 2);
+      ctx.arc(ox + (fp.x + 0.5) * cell, oy + (fp.y + 0.5) * cell, cell * 0.16, 0, Math.PI * 2);
       ctx.fill();
     }
     // Star-pickup bursts: a short flash and sparks where a star was taken.
@@ -488,7 +495,7 @@ export function createRenderer(canvas) {
         drawPanel(world);
         overlayPanel(
           '🍡 NUOMICI MAZE',
-          ['3 levels · 12×12 to 24×24 · find 3 ★ to open the glowing exit', 'Best clear: ' + (bestMs ? formatTime(bestMs / 1000) : '— not yet —')],
+          ["MOCHI'S STARFOG MAZE · A LITTLE GUIDE THROUGH THE MIST", '3 levels · 12×12 to 24×24 · find 3 ★ to open the glowing exit', 'Best clear: ' + (bestMs ? formatTime(bestMs / 1000) : '— not yet —')],
           'Press ENTER or click to start',
         );
         return;
