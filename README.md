@@ -6,6 +6,10 @@
 
 A pink mochi maze adventure for the make.fun best-maze-game competition.
 
+MOCHI'S STARFOG MAZE · A LITTLE GUIDE THROUGH THE MIST — the little pink
+mochi leaves a bright trail as it walks the fog, and three stars open the
+glowing exit.
+
 Walk the little pink mochi through the fog: WASD / arrow keys (or click a
 cell to walk there). Each of the 3 levels (12×12 Garden, 18×18 Blossom,
 24×24 Midnight) hides 3 stars in different corners and side branches —
