@@ -5,7 +5,7 @@
 import { VIEW_WIDTH, VIEW_HEIGHT, PALETTE } from './config.js';
 import { DIRS, cellIndex } from './maze.js';
 import { drawMinimap } from './minimap.js';
-import { formatTime, PHASE_TITLE, PHASE_PAUSED, PHASE_LEVEL_CLEAR, PHASE_DONE } from './world.js';
+import { formatTime, PHASE_TITLE, PHASE_PLAY, PHASE_PAUSED, PHASE_LEVEL_CLEAR, PHASE_DONE } from './world.js';
 
 const MAZE_X0 = 20;
 const MAZE_X1 = 880;
@@ -176,16 +176,21 @@ export function createRenderer(canvas) {
         ctx.fillRect(ox + x * cell + 1, oy + y * cell + 1, cell - 2, cell - 2);
       }
     }
-    // Pink footprints where the mochi has walked: newest brightest, oldest
-    // still clearly visible — the trail lasts the whole level.
+    // Pink footprints where the mochi has walked, graded by age so the
+    // trail reads as a route, not a carpet of dots: the last few steps
+    // stay fairly clear (0.42), older prints fade to a faint 0.15
+    // outline of where it came from, and every print is ~30% smaller
+    // than in v3 (radius cell*0.11). The trail still lasts the whole
+    // level; it is drawn under stars, exit, walls and the player, so it
+    // can never cover them.
     for (const fp of world.footprints) {
       const age = world.timer - fp.at;
       if (age < 0) continue;
-      const alpha = age < 10 ? 0.65 - age * 0.03 : 0.35;
+      const alpha = age <= 3 ? 0.42 : age >= 12 ? 0.15 : 0.42 - (age - 3) * (0.27 / 9);
       if (!fog.isVisited(fp.x, fp.y)) continue;
       ctx.fillStyle = `rgba(242, 109, 150, ${alpha})`;
       ctx.beginPath();
-      ctx.arc(ox + (fp.x + 0.5) * cell, oy + (fp.y + 0.5) * cell, cell * 0.16, 0, Math.PI * 2);
+      ctx.arc(ox + (fp.x + 0.5) * cell, oy + (fp.y + 0.5) * cell, cell * 0.11, 0, Math.PI * 2);
       ctx.fill();
     }
     // Star-pickup bursts: a short flash and sparks where a star was taken.
@@ -369,12 +374,55 @@ export function createRenderer(canvas) {
       }
     }
     ctx.restore();
-    // The player, gliding between cells.
+    // Mochi Glow: a soft pink radial halo around the mochi that breathes
+    // and travels with it, so the guide — not the trail — is the visual
+    // centre. Pure light: it changes no fog rule and reveals no map info.
+    // Then a tiny gold direction arrow: it points from the player toward
+    // the nearest untaken star (or the exit once all 3 are in), one
+    // quiet hint of where to go next, never a screen full of arrows.
     {
       const px = ox + (player.fx + 0.5) * cell;
       const py = oy + (player.fy + 0.5) * cell;
       const bounce = Math.sin(now / 180) * cell * 0.03;
+      const glowR = cell * 1.15;
+      const breathe = 0.32 + 0.08 * Math.sin(now / 300);
+      const glow = ctx.createRadialGradient(px, py, cell * 0.2, px, py, glowR);
+      glow.addColorStop(0, `rgba(255, 182, 205, ${breathe + 0.13})`);
+      glow.addColorStop(0.6, `rgba(255, 158, 187, ${breathe * 0.55})`);
+      glow.addColorStop(1, 'rgba(255, 158, 187, 0)');
+      ctx.save();
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(px, py, glowR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       drawMochi(ctx, px, py, cell * 0.36, bounce);
+      // Direction arrow (only while playing, and only if there is a target).
+      const target = stars.list.find((s) => !s.taken) || null;
+      const tx = target ? target.x : maze.exit.x;
+      const ty = target ? target.y : maze.exit.y;
+      if ((tx !== player.cx || ty !== player.cy) && world.phase === PHASE_PLAY) {
+        const ang = Math.atan2(ty - player.cy, tx - player.cx);
+        const ax = px + Math.cos(ang) * cell * 0.78;
+        const ay = py + Math.sin(ang) * cell * 0.78;
+        const a = cell * 0.2;
+        ctx.save();
+        ctx.fillStyle = PALETTE.gold;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.5, cell * 0.05);
+        ctx.shadowColor = PALETTE.gold;
+        ctx.shadowBlur = 6;
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(a, 0);
+        ctx.lineTo(-a * 0.7, -a * 0.7);
+        ctx.lineTo(-a * 0.7, a * 0.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     ctx.restore();
   }

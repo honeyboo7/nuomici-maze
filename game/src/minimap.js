@@ -27,6 +27,24 @@ export function drawMinimap(ctx, x, y, w, h, maze, fog, player, stars) {
     ctx.arc(ox + (star.x + 0.5) * cell, oy + (star.y + 0.5) * cell, Math.max(1.5, cell * 0.32), 0, Math.PI * 2);
     ctx.fill();
   }
+  // Direction marker on the minimap: an untaken star in still-dark fog
+  // gets a small gold ring (not a filled star), so the map hints where
+  // to head without revealing the maze around it. The exit is already
+  // marked gold above, so star + exit together give the direction.
+  for (const star of stars.list) {
+    if (star.taken || fog.isVisited(star.x, star.y)) continue;
+    const cx = ox + (star.x + 0.5) * cell;
+    const cy = oy + (star.y + 0.5) * cell;
+    ctx.strokeStyle = '#ffd34d';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(1.8, cell * 0.34), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd34d';
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(1, cell * 0.14), 0, Math.PI * 2);
+    ctx.fill();
+  }
   // The player: a white dot with a pink ring.
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
